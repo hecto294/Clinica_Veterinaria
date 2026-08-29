@@ -1,16 +1,15 @@
 ﻿import express, { Express, Request, Response, NextFunction } from 'express';
-import animalsRouter from './routes/animals.routes.js';
-import { morganMiddleware } from './middlewares/morgan.js';
+import speciesRouter from './routes/species.routes.js';
+import animalRouter from './routes/animal.routes.js';  // ← Cambiado de animals a animal
 import { errorHandler } from './middlewares/errorHandler.js';
 import { notFoundHandler } from './middlewares/notFound.js';
-import logger from './config/logger.js';
 
 const app: Express = express();
 
 app.use(express.json());
-app.use(morganMiddleware);
 
-app.use('/api/v1/animals', animalsRouter);
+app.use('/api/v1/species', speciesRouter);
+app.use('/api/v1/animal', animalRouter);  // ← Cambiado de animals a animal
 
 app.use(notFoundHandler);
 app.use(errorHandler);
