@@ -1,7 +1,8 @@
 services:
-  db:
+  # PostgreSQL - Semana 05
+  postgres:
     image: postgres:16-alpine
-    container_name: clinica_veterinaria_db
+    container_name: clinica_veterinaria_postgres
     environment:
       POSTGRES_USER: bootcamp
       POSTGRES_PASSWORD: bootcamp123
@@ -11,5 +12,19 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  # MongoDB - Semana 06
+  mongodb:
+    image: mongo:7
+    container_name: clinica_veterinaria_mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: bootcamp
+      MONGO_INITDB_ROOT_PASSWORD: bootcamp123
+      MONGO_INITDB_DATABASE: clinica_veterinaria
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
 volumes:
   postgres_data:
+  mongodb_data:
