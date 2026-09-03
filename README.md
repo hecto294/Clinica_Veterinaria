@@ -228,5 +228,228 @@ Actualizamos los repositorios para que usen Prisma Client en lugar del store en 
 
 ---
 
+# Semana 06 — MongoDB + Mongoose ORM
+
+
+
+---
+
+## Resumen
+
+En la Semana 06, migramos la API de la Clínica Veterinaria de PostgreSQL a **MongoDB** utilizando **Mongoose ODM**. La API ahora utiliza una base de datos NoSQL con dos entidades relacionadas: **Species** (Especies) y **Animal** (Pacientes), implementando `populate()` para obtener los datos relacionados.
+
+---
+
+##  ¿Qué hicimos?
+
+### 1. Configuramos MongoDB con Docker
+
+Levantamos un contenedor de MongoDB en nuestra máquina usando Docker Compose.
+
+### 2. Instalamos y configuramos Mongoose
+
+Instalamos Mongoose ODM, creamos el cliente de conexión y conectamos la API con la base de datos.
+
+### 3. Definimos los modelos de datos
+
+Creamos dos modelos relacionados:
+- **Species** (Especies): perro, gato, conejo
+- **Animal** (Pacientes): con referencia a Species usando `ObjectId`
+
+### 4. Implementamos `populate()`
+
+Al listar animales, usamos `.populate('speciesId')` para que devuelva la especie completa en lugar del ID.
+
+### 5. Cargamos datos de prueba (Seed)
+
+Insertamos 3 especies y 12 animales de ejemplo en la base de datos.
+
+### 6. Adaptamos la API para usar Mongoose
+
+Actualizamos los repositorios, servicios, controladores y rutas para usar Mongoose en lugar de Prisma.
+
+---
+
+##  Modelos Creados
+
+### Species (Especie)
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `_id` | ObjectId | Identificador único |
+| `name` | String | Nombre de la especie (único) |
+| `description` | String | Descripción opcional |
+| `createdAt` | Date | Fecha de creación |
+| `updatedAt` | Date | Fecha de actualización |
+
+### Animal (Paciente)
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `_id` | ObjectId | Identificador único |
+| `name` | String | Nombre del animal |
+| `speciesId` | ObjectId (ref) | Referencia a Species |
+| `breed` | String | Raza |
+| `age` | Number | Edad en años |
+| `weight` | Number | Peso en kg |
+| `ownerId` | Number | ID del dueño |
+| `active` | Boolean | Activo/Inactivo |
+| `medicalHistory` | [String] | Historial médico |
+| `lastVisit` | Date | Última visita |
+| `createdAt` | Date | Fecha de creación |
+| `updatedAt` | Date | Fecha de actualización |
+
+---
+
+##  Endpoints de la API
+
+### Species (Entidad secundaria)
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| GET | `/api/v1/species` | Listar especies |
+| GET | `/api/v1/species/:id` | Obtener especie por ID |
+| POST | `/api/v1/species` | Crear especie |
+| PUT | `/api/v1/species/:id` | Actualizar especie |
+| DELETE | `/api/v1/species/:id` | Eliminar especie |
+
+### Animal (Entidad principal con populate)
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| GET | `/api/v1/animals` | Listar animales (con populate) |
+| GET | `/api/v1/animals/:id` | Obtener animal (con populate) |
+| POST | `/api/v1/animals` | Crear animal (con speciesId) |
+| PUT | `/api/v1/animals/:id` | Actualizar animal |
+| DELETE | `/api/v1/animals/:id` | Eliminar animal |
+
+---
+
+##  Pruebas Realizadas
+
+| # | Prueba | Código | Descripción |
+|---|--------|--------|-------------|
+| 1 | GET /species | 200 OK | Listar especies |
+| 2 | GET /animals | 200 OK | Listar animales con populate |
+| 3 | POST /animals (válido) | 201 Created | Crear animal con speciesId válido |
+| 4 | POST /animals ID inválido | 400 | speciesId no es ObjectId válido |
+| 5 | POST /animals duplicado | 409 | Nombre de animal duplicado |
+| 6 | PUT /animals | 200 OK | Actualizar animal |
+| 7 | DELETE /animals | 204 No Content | Eliminar animal |
+
+---
+
+##  Resumen de Logros
+
+-  MongoDB corriendo en Docker
+-  Mongoose ODM configurado y conectado
+- Modelos Species y Animal con relación
+-  `populate()` funcionando en GET /animals
+-  Seed con 12 animales y 3 especies
+-  API CRUD funcionando con Mongoose
+-  Manejo de errores: CastError (400), 11000 (409), 404
+
+---
+
+# Semana 07 — Autenticación con JWT
+
+
+---
+
+##  Resumen
+
+En la Semana 07, agregamos autenticación a la API de la Clínica Veterinaria usando **JWT (JSON Web Tokens)** con **bcrypt** para hashear contraseñas y **cookies HttpOnly** para almacenar los tokens de forma segura.
+
+---
+
+##  ¿Qué hicimos?
+
+### 1. Hasheo de contraseñas con bcrypt
+
+Implementamos bcrypt para hashear las contraseñas antes de guardarlas en la base de datos y verificar las credenciales durante el login.
+
+### 2. Generación de JWT
+
+Creamos dos tipos de tokens:
+- **Access Token:** Corta duración (15 minutos) para acceder a rutas protegidas
+- **Refresh Token:** Larga duración (7 días) para renovar el access token
+
+### 3. Cookies HttpOnly
+
+Los tokens se almacenan en cookies HttpOnly, lo que los protege contra ataques XSS (Cross-Site Scripting).
+
+### 4. Flujo de autenticación
+
+Implementamos el flujo completo:
+- **Registro:** Crear usuario con contraseña hasheada
+- **Login:** Verificar credenciales y emitir tokens
+- **Refresh:** Renovar el access token usando el refresh token
+- **Logout:** Invalidar el refresh token y limpiar cookies
+
+### 5. Middleware de autenticación
+
+Creamos un middleware `authMiddleware` que protege las rutas del recurso (animales) verificando el access token.
+
+---
+
+##  Modelos Creados
+
+### User (Usuario)
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `email` | String (único) | Correo electrónico del usuario |
+| `password` | String | Contraseña hasheada con bcrypt |
+| `refreshToken` | String | Hash del refresh token (opcional) |
+| `role` | String | Rol del usuario (user/admin) |
+| `createdAt` | Date | Fecha de creación |
+| `updatedAt` | Date | Fecha de actualización |
+
+---
+
+##  Endpoints de Autenticación
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| POST | `/api/v1/auth/register` | Registrar un nuevo usuario |
+| POST | `/api/v1/auth/login` | Iniciar sesión (emite cookies) |
+| GET | `/api/v1/auth/me` | Obtener perfil del usuario autenticado |
+| POST | `/api/v1/auth/refresh` | Renovar access token |
+| POST | `/api/v1/auth/logout` | Cerrar sesión (invalida refresh token) |
+
+### Cookies HttpOnly
+
+| Cookie | Descripción |
+|--------|-------------|
+| `accessToken` | JWT de acceso (15 minutos) |
+| `refreshToken` | JWT de renovación (7 días) |
+
+---
+
+##  Pruebas Realizadas
+
+| # | Prueba | Código | Resultado |
+|---|--------|--------|-----------|
+| 1 | POST /auth/register | 201 | `Usuario registrado exitosamente` |
+| 2 | POST /auth/login | 200 | `Login exitoso` |
+| 3 | GET /auth/me (con cookie) | 200 | Datos del usuario |
+| 4 | GET /auth/me (sin cookie) | 401 | `No autorizado. Token no proporcionado.` |
+| 5 | POST /auth/refresh | 200 | `Token renovado exitosamente` |
+
+---
+
+## Criterios de Seguridad Implementados
+
+| Criterio | Descripción | Estado |
+|----------|-------------|--------|
+| Contraseñas hasheadas | `bcrypt.hash()` con salt rounds 10 | ✅ |
+| Secrets distintos | `JWT_ACCESS_SECRET` ≠ `JWT_REFRESH_SECRET` | ✅ |
+| Tokens en cookies HttpOnly | No en localStorage ni en body | ✅ |
+| Rotación de refresh token | Cada /refresh invalida el anterior | ✅ |
+| Rutas protegidas | Todas las rutas de animales usan `authMiddleware` | ✅ |
+| Sin secrets hardcodeados | Solo en `.env`, nunca en el código | ✅ |
+
+---
+
 
 
