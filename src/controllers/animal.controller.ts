@@ -26,7 +26,8 @@ export class AnimalController {
 
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
-      const result = await service.create(req.body);
+      const data = { ...req.body, createdBy: req.user?._id };
+      const result = await service.create(data);
       res.status(201).json({ data: result });
     } catch (error) {
       next(error);

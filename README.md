@@ -351,5 +351,105 @@ Actualizamos los repositorios, servicios, controladores y rutas para usar Mongoo
 
 ---
 
+# Semana 07 — Autenticación con JWT
+
+
+---
+
+##  Resumen
+
+En la Semana 07, agregamos autenticación a la API de la Clínica Veterinaria usando **JWT (JSON Web Tokens)** con **bcrypt** para hashear contraseñas y **cookies HttpOnly** para almacenar los tokens de forma segura.
+
+---
+
+##  ¿Qué hicimos?
+
+### 1. Hasheo de contraseñas con bcrypt
+
+Implementamos bcrypt para hashear las contraseñas antes de guardarlas en la base de datos y verificar las credenciales durante el login.
+
+### 2. Generación de JWT
+
+Creamos dos tipos de tokens:
+- **Access Token:** Corta duración (15 minutos) para acceder a rutas protegidas
+- **Refresh Token:** Larga duración (7 días) para renovar el access token
+
+### 3. Cookies HttpOnly
+
+Los tokens se almacenan en cookies HttpOnly, lo que los protege contra ataques XSS (Cross-Site Scripting).
+
+### 4. Flujo de autenticación
+
+Implementamos el flujo completo:
+- **Registro:** Crear usuario con contraseña hasheada
+- **Login:** Verificar credenciales y emitir tokens
+- **Refresh:** Renovar el access token usando el refresh token
+- **Logout:** Invalidar el refresh token y limpiar cookies
+
+### 5. Middleware de autenticación
+
+Creamos un middleware `authMiddleware` que protege las rutas del recurso (animales) verificando el access token.
+
+---
+
+##  Modelos Creados
+
+### User (Usuario)
+
+| Campo | Tipo | Descripción |
+|-------|------|-------------|
+| `email` | String (único) | Correo electrónico del usuario |
+| `password` | String | Contraseña hasheada con bcrypt |
+| `refreshToken` | String | Hash del refresh token (opcional) |
+| `role` | String | Rol del usuario (user/admin) |
+| `createdAt` | Date | Fecha de creación |
+| `updatedAt` | Date | Fecha de actualización |
+
+---
+
+##  Endpoints de Autenticación
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| POST | `/api/v1/auth/register` | Registrar un nuevo usuario |
+| POST | `/api/v1/auth/login` | Iniciar sesión (emite cookies) |
+| GET | `/api/v1/auth/me` | Obtener perfil del usuario autenticado |
+| POST | `/api/v1/auth/refresh` | Renovar access token |
+| POST | `/api/v1/auth/logout` | Cerrar sesión (invalida refresh token) |
+
+### Cookies HttpOnly
+
+| Cookie | Descripción |
+|--------|-------------|
+| `accessToken` | JWT de acceso (15 minutos) |
+| `refreshToken` | JWT de renovación (7 días) |
+
+---
+
+##  Pruebas Realizadas
+
+| # | Prueba | Código | Resultado |
+|---|--------|--------|-----------|
+| 1 | POST /auth/register | 201 | `Usuario registrado exitosamente` |
+| 2 | POST /auth/login | 200 | `Login exitoso` |
+| 3 | GET /auth/me (con cookie) | 200 | Datos del usuario |
+| 4 | GET /auth/me (sin cookie) | 401 | `No autorizado. Token no proporcionado.` |
+| 5 | POST /auth/refresh | 200 | `Token renovado exitosamente` |
+
+---
+
+## Criterios de Seguridad Implementados
+
+| Criterio | Descripción | Estado |
+|----------|-------------|--------|
+| Contraseñas hasheadas | `bcrypt.hash()` con salt rounds 10 | ✅ |
+| Secrets distintos | `JWT_ACCESS_SECRET` ≠ `JWT_REFRESH_SECRET` | ✅ |
+| Tokens en cookies HttpOnly | No en localStorage ni en body | ✅ |
+| Rotación de refresh token | Cada /refresh invalida el anterior | ✅ |
+| Rutas protegidas | Todas las rutas de animales usan `authMiddleware` | ✅ |
+| Sin secrets hardcodeados | Solo en `.env`, nunca en el código | ✅ |
+
+---
+
 
 
