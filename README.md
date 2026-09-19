@@ -441,15 +441,103 @@ Creamos un middleware `authMiddleware` que protege las rutas del recurso (animal
 ## Criterios de Seguridad Implementados
 
 | Criterio | Descripción | Estado |
-|----------|-------------|--------|
-| Contraseñas hasheadas | `bcrypt.hash()` con salt rounds 10 | ✅ |
-| Secrets distintos | `JWT_ACCESS_SECRET` ≠ `JWT_REFRESH_SECRET` | ✅ |
-| Tokens en cookies HttpOnly | No en localStorage ni en body | ✅ |
-| Rotación de refresh token | Cada /refresh invalida el anterior | ✅ |
-| Rutas protegidas | Todas las rutas de animales usan `authMiddleware` | ✅ |
-| Sin secrets hardcodeados | Solo en `.env`, nunca en el código | ✅ |
+|----------|-------------|--|
+| Contraseñas hasheadas | `bcrypt.hash()` con salt rounds 10 |  |
+| Secrets distintos | `JWT_ACCESS_SECRET` ≠ `JWT_REFRESH_SECRET` |  |
+| Tokens en cookies HttpOnly | No en localStorage ni en body |  |
+| Rotación de refresh token | Cada /refresh invalida el anterior |  |
+| Rutas protegidas | Todas las rutas de animales usan `authMiddleware` |  |
+| Sin secrets hardcodeados | Solo en `.env`, nunca en el código |  |
 
 ---
 
 
+---
+
+##  Resumen
+
+En la Semana 09, agregamos **pruebas automatizadas** a la API de la Clínica Veterinaria usando **Jest** y **Supertest**. Implementamos tests unitarios (con mocks) y tests de integración (con MongoDB Memory Server), logrando una cobertura ≥ 80%.
+
+---
+
+##  ¿Qué hicimos?
+
+### 1. Configuramos Jest con TypeScript
+
+Instalamos y configuramos Jest junto a `ts-jest` para ejecutar tests en TypeScript con módulos ESM.
+
+### 2. Creamos tests unitarios
+
+Probamos los servicios en aislamiento (con mocks) para verificar la lógica de negocio sin depender de la base de datos.
+
+### 3. Creamos tests de integración
+
+Probamos las rutas HTTP completas usando **Supertest** y **MongoDB Memory Server** (base de datos en memoria).
+
+### 4. Medimos la cobertura
+
+Configuramos umbrales de cobertura en `jest.config.ts` para garantizar la calidad del código.
+
+---
+
+##  Dependencias Instaladas
+
+| Dependencia | Propósito |
+|-------------|-----------|
+| `jest` | Framework de testing |
+| `ts-jest` | Soporte de TypeScript en Jest |
+| `@types/jest` | Tipos de Jest |
+| `supertest` | Testing de endpoints HTTP |
+| `@types/supertest` | Tipos de Supertest |
+| `mongodb-memory-server` | MongoDB en memoria para tests |
+| `cross-env` | Variables de entorno multiplataforma |
+
+---
+
+##  Estructura de Tests
+src/
+└── tests/
+├── animal.service.test.ts # Unit tests del servicio de animales
+├── auth.service.test.ts # Unit tests del servicio de auth
+└── animal.routes.test.ts # Integration tests de las rutas
+
+text
+
+---
+
+## Tests Implementados
+
+### 1. Unit Tests — `animal.service.test.ts`
+
+| # | Test | Descripción |
+|---|------|-------------|
+| 1 | `findAll` | Retorna todos los animales con paginación |
+| 2 | `findById` | Retorna un animal por ID |
+| 3 | `findById` 404 | Lanza AppError 404 si no existe |
+| 4 | `create` | Crea un animal con datos válidos |
+| 5 | `update` | Actualiza un animal |
+| 6 | `update` 404 | Lanza AppError 404 si no existe |
+| 7 | `delete` | Elimina un animal |
+| 8 | `delete` 404 | Lanza AppError 404 si no existe |
+
+### 2. Unit Tests — `auth.service.test.ts`
+
+| # | Test | Descripción |
+|---|------|-------------|
+| 1 | `register` | Registra un usuario nuevo |
+| 2 | `register` 409 | Lanza AppError 409 si el email ya existe |
+| 3 | `login` | Login exitoso con tokens |
+| 4 | `login` 401 | Lanza AppError 401 si credenciales inválidas |
+
+### 3. Integration Tests — `animal.routes.test.ts`
+
+| # | Test | Descripción |
+|---|------|-------------|
+| 1 | GET /animals | Retorna array vacío inicialmente |
+| 2 | POST /animals | Crea animal con datos válidos (auth) |
+| 3 | POST /animals 401 | Sin token → 401 |
+| 4 | GET /animals/:id 404 | ID inexistente → 404 |
+| 5 | DELETE /animals/:id 403 | Sin rol admin → 403 |
+
+---
 
